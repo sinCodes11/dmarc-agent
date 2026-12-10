@@ -1,4 +1,4 @@
-# dmarc-saas
+# dmarc-agent
 
 <div align="center">
   <img src="assets/banner.svg" width="100%" />
@@ -7,10 +7,33 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9%2B-blue?style=flat-square" alt="Python">
   <img src="https://img.shields.io/badge/DMARC-Email_Security-4fc3f7?style=flat-square" alt="DMARC">
-  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/license-All_rights_reserved-red?style=flat-square" alt="License: all rights reserved">
 </p>
 
-Web-based SaaS wrapper for `dmarc-agent`, built with FastAPI + static HTML/Tailwind frontend.
+Audits a domain's email authentication (SPF, DKIM, DMARC) from live DNS, assigns a HIGH / MEDIUM / LOW risk level, and writes copy-paste DNS records, a staged DMARC rollout plan, and a plain-English explanation a business owner can read. It is built for the IT-provider workflow: run it on a client domain, send them the HTML report, then follow [RUNBOOK.md](RUNBOOK.md) from signed client to `p=reject`.
+
+The repo has two parts: the `dmarc_agent` CLI (the analysis engine), and a FastAPI + static frontend SaaS wrapper around it in `backend/` and `frontend/`.
+
+## Quick start (CLI)
+
+```bash
+pip install -r requirements.txt
+python -m dmarc_agent analyze example.com                          # terminal report
+python -m dmarc_agent analyze example.com --dkim-selector selector1
+python -m dmarc_agent analyze example.com --format html --output report.html
+python -m dmarc_agent verify-dkim selector1 example.com
+python -m dmarc_agent parse-report aggregate.xml                   # DMARC aggregate (rua) report
+python tests/test_regressions.py                                   # offline checks, no DNS needed
+```
+
+DKIM is only checked for a selector you supply. The tool never guesses selector names, so "no selector" is reported as *unknown*, not *missing*.
+
+## How it was built with AI
+
+- **Spec first.** Before any code, I wrote [CLAUDE.md](CLAUDE.md) with Claude: an 800-line operating spec covering RFC 7208/6376/7489 parsing rules, the risk-classification logic, the exact report sections, and hard prohibitions (never invent DKIM selectors or keys, never skip the `p=none` stage). The supporting specs (`spf-validator.md`, `dns-fetcher.md`, `dmarc-parser.md`, `report-generator.md`) cover one module each.
+- **Implementation with Claude Code.** Claude Code built each module against the spec, and the modules cite it. For example, `risk_classifier.py` implements the spec's decision table line for line. 23 of the 33 commits were pair-written with Claude Code.
+- **From CLI to SaaS in a week (Feb 19–25, 2026).** I added the FastAPI backend, Stripe checkout, HubSpot lead push, auth, dashboard, billing webhook, scheduled rescans and Alembic migrations, then debugged the Railway deploy (Dockerfile `$PORT` handling, the asyncpg URL scheme, blocking DNS calls moved off the event loop).
+- **Testing it on real domains.** Running it against a domain that is fully enforced (`p=reject`, `-all`) exposed two client-facing bugs. The report told the owner that spoofed mail was "flagged but not blocked", and the terminal renderer swallowed the `[selector]` and `[domain]` placeholders, printing the DNS name `._domainkey..`. Both are fixed, and each has a regression check in `tests/test_regressions.py`.
 
 ## Project Structure
 
@@ -88,6 +111,6 @@ uvicorn backend.main:app --host 0.0.0.0 --port $PORT
 
 ## Notes
 
-- MVP uses in-memory cache only (no database/Redis).
-- No authentication in this version.
-- `dmarc_agent` source is vendored in `dmarc_agent_src/` for deploy portability.
+- Accounts, dashboard and scheduled rescans use PostgreSQL via SQLAlchemy and Alembic (`backend/alembic/`). Public signup is disabled, so accounts are created through Stripe checkout.
+- The `dmarc_agent` package sits at the repo root so the Railway and Docker builds can import it.
+- The hosted instance is not currently running.
