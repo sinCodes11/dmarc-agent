@@ -1,12 +1,11 @@
-# dmarc-agent
-
 <div align="center">
-  <img src="assets/banner.svg" width="100%" />
+  <img src="assets/banner.svg" width="100%"/>
 </div>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9%2B-blue?style=flat-square" alt="Python">
-  <img src="https://img.shields.io/badge/DMARC-Email_Security-4fc3f7?style=flat-square" alt="DMARC">
+  <img src="https://img.shields.io/badge/python-3.11%2B-blue?style=flat-square" alt="python">
+  <img src="https://img.shields.io/badge/email-SPF%20%2F%20DKIM%20%2F%20DMARC-ff0033?style=flat-square" alt="email">
+  <img src="https://img.shields.io/badge/service-FastAPI-009688?style=flat-square" alt="service">
   <img src="https://img.shields.io/badge/license-All_rights_reserved-red?style=flat-square" alt="License: all rights reserved">
 </p>
 
@@ -86,17 +85,21 @@ uvicorn backend.main:app --reload
 
 ## Environment Variables
 
-- `RESEND_API_KEY`
-- `FROM_EMAIL`
-- `SCAN_CACHE_TTL_SECONDS` (default `3600`)
-- `ALLOWED_ORIGINS` (comma-separated, `*` for MVP)
+| Variable | Description |
+|----------|-------------|
+| `RESEND_API_KEY` | Resend email API key |
+| `FROM_EMAIL` | Sender address for reports |
+| `SCAN_CACHE_TTL_SECONDS` | Cache TTL (default: `3600`) |
+| `ALLOWED_ORIGINS` | CORS origins (comma-separated, `*` for dev) |
 
 ## API Endpoints
 
-- `POST /api/scan`
-- `GET /api/scan/{scan_id}`
-- `POST /api/scan/{scan_id}/report`
-- `GET /health`
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/scan` | Initiate a domain scan |
+| `GET /api/scan/{scan_id}` | Fetch scan results |
+| `POST /api/scan/{scan_id}/report` | Email the report |
+| `GET /health` | Health check |
 
 ## Railway Deployment
 
@@ -114,3 +117,9 @@ uvicorn backend.main:app --host 0.0.0.0 --port $PORT
 - Accounts, dashboard and scheduled rescans use PostgreSQL via SQLAlchemy and Alembic (`backend/alembic/`). Public signup is disabled, so accounts are created through Stripe checkout.
 - The `dmarc_agent` package sits at the repo root so the Railway and Docker builds can import it.
 - The hosted instance is not currently running.
+
+## Author
+
+**Daniel Gregg Jr**
+- Portfolio: [daniel-eportfolio.web.app](https://daniel-eportfolio.web.app)
+- LinkedIn: [linkedin.com/in/daniel-sin-1881ske89](https://linkedin.com/in/daniel-sin-1881ske89)
