@@ -3,6 +3,7 @@
 from typing import Optional
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -162,7 +163,7 @@ class TextReporter:
         c.print(Panel(f" {risk.level.value} RISK ", style=style, expand=False))
         if risk.justification:
             for reason in risk.justification:
-                c.print(f"  • {reason}")
+                c.print(f"  • {escape(reason)}")
 
     def _render_issues(self, issues: list) -> None:
         c = self._console
@@ -184,8 +185,8 @@ class TextReporter:
                 str(i),
                 issue.component,
                 f"[{sev_style}]{issue.severity.upper()}[/{sev_style}]",
-                issue.description,
-                issue.remediation,
+                escape(issue.description),
+                escape(issue.remediation),
             )
 
         c.print(table)
@@ -200,11 +201,11 @@ class TextReporter:
             c.print(f"Name: {plan.dmarc.name}")
             c.print(f"Value: ", end="")
             c.print(Text(plan.dmarc.value, no_wrap=True, style="bold green"))
-            c.print(f"Purpose: {plan.dmarc.purpose}")
+            c.print(f"Purpose: {escape(plan.dmarc.purpose)}")
             if plan.dmarc.stage:
                 c.print(f"Stage: {plan.dmarc.stage}/4")
             if plan.dmarc.next_step:
-                c.print(f"Next step: {plan.dmarc.next_step}")
+                c.print(f"Next step: {escape(plan.dmarc.next_step)}")
 
         if plan.spf:
             c.print("\n[bold cyan]### SPF Record[/bold cyan]")
@@ -212,12 +213,12 @@ class TextReporter:
             c.print(f"Name: {plan.spf.name}")
             c.print(f"Value: ", end="")
             c.print(Text(plan.spf.value, no_wrap=True, style="bold green"))
-            c.print(f"Purpose: {plan.spf.purpose}")
+            c.print(f"Purpose: {escape(plan.spf.purpose)}")
 
         if plan.dkim_action:
             c.print("\n[bold cyan]### DKIM Record[/bold cyan]")
             c.print(f"Status: [yellow]Requires email provider action[/yellow]")
-            c.print(f"Action: {plan.dkim_action}")
+            c.print(f"Action: {escape(plan.dkim_action)}")
 
         if not plan.dmarc and not plan.spf and not plan.dkim_action:
             c.print("[green]No DNS changes required — configuration is complete.[/green]")
@@ -225,7 +226,7 @@ class TextReporter:
     def _render_client_explanation(self, text: str) -> None:
         c = self._console
         c.print("\n[bold]## CLIENT EXPLANATION[/bold]")
-        c.print(Panel(text, border_style="dim"))
+        c.print(Panel(escape(text), border_style="dim"))
 
     def _render_implementation_steps(self, phases: list) -> None:
         c = self._console
@@ -235,11 +236,11 @@ class TextReporter:
             return
 
         for phase in phases:
-            c.print(f"\n[bold cyan]### Phase {phase.phase}: {phase.title}[/bold cyan]")
-            c.print(f"[dim]Timeline: {phase.timeline}[/dim]")
+            c.print(f"\n[bold cyan]### Phase {phase.phase}: {escape(phase.title)}[/bold cyan]")
+            c.print(f"[dim]Timeline: {escape(phase.timeline)}[/dim]")
             for step in phase.steps:
-                c.print(f"  {step}")
-            c.print(f"[dim]Verify: {phase.verification}[/dim]")
+                c.print(f"  {escape(step)}")
+            c.print(f"[dim]Verify: {escape(phase.verification)}[/dim]")
 
     def _render_disclaimers(self) -> None:
         c = self._console

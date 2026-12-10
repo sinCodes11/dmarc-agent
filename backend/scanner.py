@@ -27,7 +27,7 @@ def run_scan(domain: str, dkim_selector: Optional[str] = None) -> dict:
 
     generator = RecordGenerator()
     plan = generator.generate(domain, spf, dkim, dmarc)
-    explanation = generator.generate_client_explanation(risk, domain)
+    explanation = generator.generate_client_explanation(risk, domain, dmarc)
 
     result = AnalysisResult(
         domain=domain,
@@ -55,7 +55,7 @@ def render_html_report(domain: str) -> str:
 
         generator = RecordGenerator()
         plan = generator.generate(domain, spf, dkim, dmarc)
-        explanation = generator.generate_client_explanation(risk, domain)
+        explanation = generator.generate_client_explanation(risk, domain, dmarc)
 
         result = AnalysisResult(
             domain=domain,
