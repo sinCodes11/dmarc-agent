@@ -45,8 +45,8 @@ class RecordGenerator:
             implementation_phases=phases,
         )
 
-    def generate_client_explanation(self, risk: RiskAssessment, domain: str) -> str:
-        """150-word max plain English explanation keyed on risk level."""
+    def generate_client_explanation(self, risk: RiskAssessment, domain: str, dmarc: DmarcResult) -> str:
+        """150-word max plain English explanation keyed on risk level and actual DMARC policy."""
         if risk.level == RiskLevel.HIGH:
             return (
                 f"Your email security for {domain} has critical gaps that allow attackers to send emails "
@@ -58,6 +58,21 @@ class RecordGenerator:
                 "- Improve legitimate email deliverability by proving you are the real sender\n\n"
                 "Implementation takes approximately 30 minutes for the initial setup. Full protection "
                 "activates progressively over 4-6 weeks as you review reports and tighten the policy."
+            )
+        # MEDIUM also covers enforced domains (quarantine/reject) with an unverified DKIM or ~all SPF;
+        # telling those clients spoofs are "not blocked" would be false.
+        if risk.level == RiskLevel.MEDIUM and dmarc.policy in (DmarcPolicy.QUARANTINE, DmarcPolicy.REJECT):
+            action = "block" if dmarc.policy == DmarcPolicy.REJECT else "send to spam"
+            return (
+                f"Your email security for {domain} is enforced: receiving mail servers are told to {action} "
+                "email that fails authentication, so most spoofed email claiming to be from you is stopped.\n\n"
+                "A few items still need attention before this can be rated fully protected. "
+                "The recommended fixes will:\n"
+                "- Confirm your outgoing email carries a valid cryptographic signature\n"
+                "- Tighten your list of approved sending services\n"
+                "- Keep legitimate email delivering reliably\n\n"
+                "These are verification and tightening steps, typically 15-30 minutes of work with your "
+                "IT provider. No change to your blocking policy is needed."
             )
         if risk.level == RiskLevel.MEDIUM:
             return (
@@ -146,9 +161,11 @@ class RecordGenerator:
             return None
         if not dkim.checked:
             return (
-                "DKIM status unknown — contact your email provider (Google Workspace, Microsoft 365, etc.) "
-                "to enable DKIM signing. They will generate a key pair and provide a TXT record to add to DNS "
-                "at [selector]._domainkey.[domain]."
+                "DKIM status unknown — no selector was provided. Open a message sent from this domain and find "
+                "the s= value in its DKIM-Signature header, then rerun with --dkim-selector <that value>. "
+                "If there is no DKIM-Signature header, contact your email provider (Google Workspace, "
+                "Microsoft 365, etc.) to enable DKIM signing; they will provide a TXT record to add at "
+                "[selector]._domainkey.[domain]."
             )
         return (
             f"DKIM selector '{dkim.selector}' not found for this domain. "
@@ -222,6 +239,8 @@ class RecordGenerator:
                 phase=phase_num,
                 title="DKIM Implementation (Week 2-3)",
                 steps=[
+                    "Check whether DKIM is already signing: look for a DKIM-Signature header on a sent message; "
+                    "if present, rerun with --dkim-selector <its s= value> and skip the rest of this phase",
                     "Contact your email provider support (Google Workspace, Microsoft 365, etc.)",
                     "Request DKIM key generation for this domain",
                     "Provider will give you a TXT record to add to DNS",

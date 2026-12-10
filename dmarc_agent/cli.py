@@ -226,7 +226,7 @@ def _run_full_analysis(domain: str, dkim_selector: Optional[str], fetcher, quiet
     risk = RiskClassifier().classify(spf, dkim, dmarc)
     generator = RecordGenerator()
     plan = generator.generate(domain, spf, dkim, dmarc)
-    explanation = generator.generate_client_explanation(risk, domain)
+    explanation = generator.generate_client_explanation(risk, domain, dmarc)
 
     return AnalysisResult(
         domain=domain,

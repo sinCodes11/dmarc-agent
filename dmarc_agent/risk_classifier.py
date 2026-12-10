@@ -36,7 +36,13 @@ class RiskClassifier:
             justification = ["DMARC enforcement active", "SPF hard fail configured", "DKIM confirmed present"]
         else:
             level = RiskLevel.MEDIUM
-            justification = ["Configuration partially complete — monitor and progress to full enforcement"]
+            if not dkim.checked:
+                justification = [
+                    "DMARC enforcement and SPF hard fail are active",
+                    "DKIM not verified — rerun with --dkim-selector to confirm before rating LOW",
+                ]
+            else:
+                justification = ["Configuration partially complete — monitor and progress to full enforcement"]
 
         return RiskAssessment(level=level, justification=justification, issues=issues)
 
